@@ -15,6 +15,9 @@
   funding constraints, and restricted launch lifecycle tags. Check transfer
   payload flags on read and write. Mempad mint dispatch must propagate a bad
   nested transfer opcode. Preserve opaque trigger bodies and bounce diagnostics.
+- CLMM Range v1 and v2 (`@moon-cx/sdk@3.0.0`) share `0xd151210f` and
+  `0x9d142643`; keep v1 structs and `MoonClmmMsg` unchanged, keep v2 `*V2`
+  structs separate, and leave revision selection to callers.
 - Keep `MoonPrefixedString` for zero-prefixed, byte-aligned linear snakes.
   Preserve arbitrary bytes and empty continuation cells that `SnakeData` drops.
 - Use `address::mempad_wallet` for launch wallets. StateInit uses split depth

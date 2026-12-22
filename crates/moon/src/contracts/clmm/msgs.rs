@@ -19,6 +19,7 @@ use ton::{
     },
 };
 use tonabis_core::adapters::expected_bool::ExpectedBool;
+
 #[derive(Debug, Clone, PartialEq, TLB)]
 pub struct MoonClmmDepositBin {
     pub x: TLBCoins,
@@ -52,6 +53,35 @@ pub struct MoonClmmJettonSwapParams {
 #[tlb(prefix = 0xd151210f, bits_len = 32)]
 pub struct MoonClmmJettonSwapPayloadMsg {
     pub swap_params: MoonClmmJettonSwapParams,
+}
+
+/// Range v2 `JettonSwapFulfillPayload` (`0x9d142643`, `@moon-cx/sdk@3.0.0`).
+///
+/// Shares opcode `0x9d142643` with [`MoonClmmJettonSwapFulfillPayloadMsg`] (v1); callers own revision selection.
+#[derive(Debug, Clone, PartialEq, TLB)]
+#[tlb(prefix = 0x9d142643, bits_len = 32)]
+pub struct MoonClmmJettonSwapFulfillPayloadV2Msg {
+    pub swap_params: Option<TLBRef<MoonClmmJettonSwapParamsV2>>,
+}
+
+/// Range v2 `JettonSwapParams` with `min_out` right after `sqrt_price_limit`.
+#[derive(Debug, Clone, PartialEq, TLB)]
+pub struct MoonClmmJettonSwapParamsV2 {
+    #[tlb(adapter = "InternalAddress")]
+    pub excess: TonAddress,
+    pub sqrt_price_limit: U256,
+    pub min_out: TLBCoins,
+    pub next_fulfill: Option<TLBRef<TonCell>>,
+    pub next_reject: Option<TLBRef<TonCell>>,
+}
+
+/// Range v2 `JettonSwapPayload` (`0xd151210f`, `@moon-cx/sdk@3.0.0`).
+///
+/// Shares opcode `0xd151210f` with [`MoonClmmJettonSwapPayloadMsg`] (v1); callers own revision selection.
+#[derive(Debug, Clone, PartialEq, TLB)]
+#[tlb(prefix = 0xd151210f, bits_len = 32)]
+pub struct MoonClmmJettonSwapPayloadV2Msg {
+    pub swap_params: MoonClmmJettonSwapParamsV2,
 }
 
 #[derive(Debug, Clone, PartialEq, TLB)]
@@ -301,6 +331,29 @@ pub struct MoonClmmSwapFulfillMsg {
     pub swap_params: Option<TLBRef<MoonClmmTonSwapParams>>,
 }
 
+/// Range v2 native TON `MsgSwap` (`0xd151210f`, `@moon-cx/sdk@3.0.0`).
+///
+/// Shares opcode `0xd151210f` with [`MoonClmmSwapMsg`] (v1) and is kept out of [`MoonClmmMsg`];
+/// callers own revision selection.
+#[derive(Debug, Clone, PartialEq, TLB)]
+#[tlb(prefix = 0xd151210f, bits_len = 32)]
+pub struct MoonClmmSwapV2Msg {
+    pub query_id: u64,
+    pub swap_params: MoonClmmTonSwapParamsV2,
+}
+
+/// Range v2 `MsgSwapFulfill` (`0x9d142643`, `@moon-cx/sdk@3.0.0`).
+///
+/// Shares opcode `0x9d142643` with [`MoonClmmSwapFulfillMsg`] (v1) and is kept out of
+/// [`MoonClmmMsg`]; callers own revision selection.
+#[derive(Debug, Clone, PartialEq, TLB)]
+#[tlb(prefix = 0x9d142643, bits_len = 32)]
+pub struct MoonClmmSwapFulfillV2Msg {
+    pub query_id: u64,
+    pub amount: TLBCoins,
+    pub swap_params: Option<TLBRef<MoonClmmTonSwapParamsV2>>,
+}
+
 #[derive(Debug, Clone, PartialEq, TLB)]
 #[tlb(prefix = 0xd1735400, bits_len = 32)]
 pub struct MoonClmmTakeWalletAddressMsg {
@@ -425,6 +478,18 @@ pub struct MoonClmmTonSwapParams {
     pub next_reject: Option<TLBRef<TonCell>>,
 }
 
+/// Range v2 `TonSwapParams` with `min_out` right after `sqrt_price_limit`.
+#[derive(Debug, Clone, PartialEq, TLB)]
+pub struct MoonClmmTonSwapParamsV2 {
+    pub swap_amount: TLBCoins,
+    #[tlb(adapter = "InternalAddress")]
+    pub excess: TonAddress,
+    pub sqrt_price_limit: U256,
+    pub min_out: TLBCoins,
+    pub next_fulfill: Option<TLBRef<TonCell>>,
+    pub next_reject: Option<TLBRef<TonCell>>,
+}
+
 #[derive(Debug, Clone, PartialEq, TLB)]
 #[tlb(prefix = 0x5fd5f2b3, bits_len = 32)]
 pub struct MoonClmmLiquidityResponseMsg {
@@ -449,6 +514,14 @@ pub struct MoonClmmNativeSurplusResponseMsg {
     pub query_id: u64,
 }
 
+/// Wire message dispatch for Moon CLMM contracts.
+///
+/// **Important:** `MoonClmmSwapMsg` (`0xd151210f`) and `MoonClmmSwapFulfillMsg` (`0x9d142643`)
+/// use the **Range v1** layout only. Because ordinary TLB decoding tolerates trailing bits and
+/// refs, passing a Range v2 message to `MoonClmmMsg::from_cell` does **not** return an error
+/// or `Unknown`: it can silently decode as v1 while dropping `min_out` and corrupting
+/// `next_fulfill`/`next_reject`. Decode Range v2 swaps directly with [`MoonClmmSwapV2Msg`] or
+/// [`MoonClmmSwapFulfillV2Msg`].
 #[derive(Debug, Clone, PartialEq, TLB)]
 pub enum MoonClmmMsg {
     MoonClmmApplyCollectProtocolFeesMsg(Box<MoonClmmApplyCollectProtocolFeesMsg>),
