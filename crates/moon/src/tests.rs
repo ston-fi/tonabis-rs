@@ -1,3 +1,4 @@
+mod test_clmm_v2_mainnet;
 mod test_codec_boundaries;
 mod test_contracts;
 mod test_current_getters;

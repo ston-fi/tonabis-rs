@@ -1,7 +1,7 @@
 # tonabis_moon
 
 Moon.cx contract wrappers and wire codecs, using public `ton` types directly.
-The current SDK 2.0.1 families and older catalog generations have separate APIs.
+The current SDK 2.0.1 families (plus handwritten CLMM Range v2 swap records from `@moon-cx/sdk@3.0.0`) and older catalog generations have separate APIs.
 This crate contains **contracts only**: no pricing, liquidity simulation, math-state
 conversion, market adapter, signer, broadcaster, provider ownership or hidden tasks.
 Rust 1.94.0 / edition 2024; unpublished (`publish = false`), no feature flags.
@@ -122,8 +122,13 @@ Current CLMM camel-case getter selectors differ from catalog snake-case methods.
 `get_pool_address(None, Some(TonAddress::ZERO), step)` packs TVM NULL then an
 internal-zero Slice, not two absent addresses. Unresolved source names use descriptive Rust methods with explicit numeric selector attributes.
 Parsing and getter results do not authenticate code, ownership, sender, block
-coherence, gas sufficiency or settlement. CLMM messages use price-limit protection;
-there is no invented minimum-output field.
+coherence, gas sufficiency or settlement. CLMM Range v1 swap messages use
+price-limit protection only; Range v2 (`@moon-cx/sdk@3.0.0`) adds
+`min_out: TLBCoins` immediately after `sqrt_price_limit` in `*V2` records and
+catches internal error `512` to refund (`0xff32da99`). Because v1 and v2 share
+opcodes `0xd151210f` and `0x9d142643` and ordinary TLB decoding tolerates
+trailing bits/refs, `MoonClmmMsg` models v1 only and can silently misparse v2
+swaps; callers own revision selection and decode v2 directly with `*V2` types.
 
 ## Evidence and maintenance
 

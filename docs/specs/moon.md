@@ -3,7 +3,8 @@
 ## Scope and identities
 
 The [crate README](../../crates/moon/README.md) inventories all 18 wrappers and 54
-getters. Current SDK 2.0.1 CPMM/CLMM/mempad and catalog pool/range, order factory,
+getters. Current SDK 2.0.1 CPMM/CLMM/mempad (plus handwritten CLMM Range v2 swap records from
+`@moon-cx/sdk@3.0.0`) and catalog pool/range, order factory,
 old/new orders and booster remain separate generations. Local pricing, liquidity
 simulation, state-to-math conversions, market adapters, capture and replay tools
 are excluded. Moon uses TON, integer value types and core wire helpers; it has no pricing math.
@@ -61,6 +62,21 @@ code. Address derivation takes caller-supplied revision-correct code and asset
 ordering. Launch wallets use StateInit split depth eight and splice the owner's
 first hash byte; use their dedicated helper rather than ordinary derivation.
 No decoding operation establishes authenticity, permission or block coherence.
+
+CLMM ranges were upgraded in place from v1
+(`F459A6BEC03D2418D7F33C5981C54E620EF1066B0F422CB12A723696CBF56BB1`) to v2
+(`2E051333C4E7739ADE506E2D31C50D7742B85D98B967062F7CCD4BD57B99255D`, from
+`@moon-cx/sdk@3.0.0`). Both versions share opcodes `0xd151210f` and `0x9d142643`;
+v2 inserts `min_out: TLBCoins` immediately after `sqrt_price_limit` and catches
+internal error `512` to refund the input with `0xff32da99` (exiting with `0`).
+The v1 structs and `MoonClmmMsg` enum remain unchanged for v1 records and the 315
+wire vectors; v2 swap records (`MoonClmmTonSwapParamsV2`,
+`MoonClmmJettonSwapParamsV2`, `MoonClmmSwapV2Msg`, `MoonClmmJettonSwapPayloadV2Msg`,
+`MoonClmmSwapFulfillV2Msg`, `MoonClmmJettonSwapFulfillPayloadV2Msg`) are kept out
+of `MoonClmmMsg`. Because ordinary TLB decoding tolerates trailing bits and refs,
+`MoonClmmMsg::from_cell` does not reject v2 swap bodies and can silently decode
+them with corrupted callback fields; callers own revision selection (as with all
+other protocols in this workspace) and decode v2 swaps directly via `*V2` types.
 
 ## Native primitive boundaries
 
